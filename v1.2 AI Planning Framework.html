@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>AI Planning Framework for Inclusive Instruction</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+      line-height:1.6;
+      color:#1F2937;
+      background: linear-gradient(135deg, #1e3a8a 0%, #06b6d4 50%, #0ea5e9 75%, #0f766e 100%);
+      min-height:100vh;
+      padding:20px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .container {
+      max-width:1000px; width:100%;
+      background:#fff; border-radius:20px;
+      box-shadow:0 25px 70px rgba(0,0,0,0.4);
+      overflow:hidden;
+    }
+
+    .page { display:none; padding:50px; min-height:500px; }
+    .page.active { display:block; animation:fadeIn .4s ease-in; }
+    @keyframes fadeIn { from{opacity:0; transform:translateY(15px)} to{opacity:1; transform:translateY(0)} }
+
+    /* Landing */
+    #page-landing { text-align:center; }
+    #page-landing.active { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    #page-landing h1 { font-size:3rem; color:#1E3A8A; margin-bottom:20px; font-weight:700; }
+    #page-landing .subtitle { font-size:1.2rem; color:#3B82F6; margin-bottom:20px; max-width:700px; }
+    #page-landing .version { font-size:.95rem; color:#9CA3AF; margin-bottom:50px; }
+    #page-landing .btn { background:linear-gradient(135deg,#1e3a8a 0%,#06b6d4 50%,#0ea5e9 75%,#0f766e 100%); padding:18px 40px; font-size:1.2rem; }
+
+    h2 { font-size:2.2rem; color:#1E3A8A; margin-bottom:30px; font-weight:700; }
+    h3 { color:#3B82F6; font-size:1.4rem; margin-bottom:15px; }
+    .subtitle { font-size:1.1rem; color:#6B7280; margin-bottom:30px; }
+
+    .btn {
+      display:inline-block; padding:14px 32px;
+      background:linear-gradient(135deg,#1e3a8a 0%,#0ea5e9 50%,#0f766e 100%);
+      color:#fff; border:none; border-radius:10px; font-size:1.1rem; cursor:pointer;
+      transition:all .3s ease; text-decoration:none; font-weight:600;
+    }
+    .btn:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(15,32,39,.4); }
+
+    .back-btn { background:#6B7280; margin-right:12px; }
+    .back-btn:hover { background:#4B5563; }
+
+    .task-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:25px; margin-top:40px; }
+
+    .task-card {
+      background:linear-gradient(135deg,#F9FAFB 0%,#FFFFFF 100%);
+      border:2px solid #E5E7EB; border-radius:16px; padding:28px; cursor:pointer; transition:all .3s ease; position:relative; overflow:hidden;
+    }
+    .task-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:4px;
+      background:linear-gradient(90deg,#0F2027 0%, #2C5364 100%);
+      transform:scaleX(0); transition:transform .3s ease;
+    }
+    .task-card:hover { border-color:#0F766E; transform:translateY(-6px); box-shadow:0 12px 30px rgba(44,83,100,.15); }
+    .task-card:hover::before { transform:scaleX(1); }
+    .task-card h3 { color:#1F2937; font-size:1.35rem; margin-bottom:12px; display:flex; align-items:center; gap:10px; }
+    .task-card p { color:#6B7280; font-size:1rem; line-height:1.5; }
+
+    .mode-selection { display:flex; gap:25px; margin-top:40px; flex-wrap:wrap; }
+    .mode-btn {
+      flex:1; min-width:280px; padding:35px;
+      background:linear-gradient(135deg,#F9FAFB 0%,#FFFFFF 100%);
+      border:2px solid #E5E7EB; border-radius:16px; cursor:pointer; transition:all .3s ease; position:relative;
+    }
+    .mode-btn::before { content:''; position:absolute; top:0; left:0; right:0; height:5px; background:linear-gradient(90deg,#0F2027 0%, #2C5364 100%); transform:scaleX(0); transition:transform .3s ease; }
+    .mode-btn:hover { border-color:#2C5364; transform:translateY(-4px); box-shadow:0 10px 25px rgba(44,83,100,.15); }
+    .mode-btn:hover::before { transform:scaleX(1); }
+    .mode-btn h3 { color:#1F2937; margin-bottom:12px; font-size:1.4rem; }
+    .mode-btn p { color:#6B7280; font-size:1rem; }
+
+    .tool-section { margin:35px 0; }
+    .tool-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; margin:25px 0; }
+
+    .tool-card-small {
+      background:linear-gradient(135deg,#F9FAFB 0%,#FFFFFF 100%);
+      border:1px solid #E5E7EB; border-radius:12px; padding:20px; transition:all .3s ease;
+    }
+    .tool-card-small:hover { border-color:#2C5364; box-shadow:0 6px 15px rgba(44,83,100,.1); transform:translateY(-2px); }
+    .tool-card-small h4 { color:#1F2937; margin-bottom:8px; font-size:1.2rem; }
+    .tool-card-small .tool-desc { color:#6B7280; font-size:.9rem; line-height:1.6; margin:10px 0; }
+    .tool-card-small .tool-usage { color:#4B5563; font-size:.85rem; margin:10px 0; padding:8px; background:#F3F4F6; border-radius:6px; font-style:italic; }
+    .tool-card-small .tool-cost-badge {
+      display:inline-block; padding:4px 10px; background:#E5E7EB; color:#1F2937; border-radius:999px; font-size:.75rem; font-weight:600; margin-bottom:8px; border:1px solid #D1D5DB;
+    }
+    .tool-link {
+      display:inline-block; margin-top:10px; padding:10px 20px;
+      background:linear-gradient(135deg,#1e3a8a 0%,#06b6d4 50%,#0ea5e9 100%);
+      color:#fff; text-decoration:none; font-size:.95rem; font-weight:700; border-radius:8px; transition:all .2s ease;
+    }
+    .tool-link:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(15,32,39,.25); }
+
+    .tool-note { font-size:.85rem; color:#6B7280; margin-top:15px; padding:10px; background:#F9FAFB; border-radius:6px; }
+    .tool-note a { color:#0EA5E9; text-decoration:none; }
+    .tool-note a:hover { text-decoration:underline; }
+
+    .prompt-instruction { color:#374151; margin-bottom:15px; font-size:1rem; }
+    .prompt-instruction strong { font-weight:800; color:#111827; }
+
+    .insert-context-btn {
+      display:inline-block; padding:14px 28px;
+      background:linear-gradient(135deg,#1e3a8a 0%,#06b6d4 50%,#0ea5e9 75%,#0f766e 100%);
+      color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:1.05rem; font-weight:600; margin-bottom:20px; transition:all .3s ease;
+    }
+    .insert-context-btn:hover { transform:translateY(-2px); box-shadow:0 6px 15px rgba(15,32,39,.35); }
+
+    .prompt-box {
+      background:#E5E7EB; color:#111827;
+      padding:18px 28px 20px 28px; /* tightened top padding */
+      border-radius:12px;
+      font-size:.95rem; line-height:1.6; margin:25px 0; white-space:pre-wrap; position:relative; border:1px solid #D1D5DB;
+    }
+    .copy-btn {
+      position:absolute; top:15px; right:15px; padding:10px 20px;
+      background:#2C5364; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:.95rem; font-weight:600; transition:all .3s ease;
+    }
+    .copy-btn:hover { background:#203A43; transform:translateY(-2px); }
+
+    .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,.6); animation:fadeIn .3s ease; }
+    .modal.active { display:flex; align-items:center; justify-content:center; }
+    .modal-content {
+      background:#fff; padding:40px; border-radius:16px; max-width:700px; width:90%;
+      max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.3);
+    }
+    .modal-content h3 { margin-bottom:25px; color:#1F2937; }
+    .form-group { margin-bottom:20px; }
+    .form-group label { display:block; margin-bottom:8px; color:#374151; font-weight:600; }
+    .form-group input, .form-group textarea {
+      width:100%; padding:12px; border:2px solid #E5E7EB; border-radius:8px; font-size:1rem; font-family:inherit; transition:border-color .3s ease;
+    }
+    .form-group input:focus, .form-group textarea:focus { outline:none; border-color:#2C5364; }
+    .form-group textarea { resize:vertical; min-height:80px; }
+    .modal-buttons { display:flex; gap:15px; margin-top:30px; }
+
+    .validation-section {
+      background:#FEE2E2; border-left:5px solid #DC2626;
+      padding:25px; margin:35px 0; border-radius:10px;
+    }
+    .validation-section h3 { color:#991B1B; margin-bottom:20px; }
+    .validation-section > p { color:#7F1D1D; margin-bottom:15px; }
+    .validation-item { display:flex; align-items:flex-start; margin-bottom:15px; }
+    .validation-item input[type="checkbox"] { width:22px; height:22px; margin-right:12px; cursor:pointer; flex-shrink:0; margin-top:2px; }
+    .validation-item label { color:#7F1D1D; cursor:pointer; font-size:1.05rem; }
+
+    .collapsible { background:#EEF2FF; border:1px solid #C7D2FE; border-radius:10px; padding:18px; margin:25px 0; cursor:pointer; transition:all .3s ease; }
+    .collapsible:hover { background:#E0E7FF; }
+    .collapsible-header { font-weight:600; color:#4338CA; display:flex; justify-content:space-between; align-items:center; font-size:1.05rem; }
+    .collapsible-content { display:none; margin-top:18px; color:#374151; line-height:1.7; }
+    .collapsible.active .collapsible-content { display:block; }
+
+    .summary-card { background:linear-gradient(135deg,#F0FDF4 0%,#DCFCE7 100%); border:2px solid #86EFAC; border-radius:14px; padding:30px; margin:25px 0; }
+    .summary-card h3 { color:#166534; margin-bottom:20px; }
+    .summary-item { margin-bottom:12px; color:#166534; font-size:1.05rem; }
+#summary-display:empty {
+  display: none;
+}
+
+    @media (max-width:768px){
+      #page-landing h1{font-size:2.2rem;}
+      h2{font-size:1.8rem;}
+      .container{margin:10px;}
+      .page{padding:30px;}
+      .task-grid{grid-template-columns:1fr;}
+      .mode-selection{flex-direction:column;}
+    }
+
+    @media print {
+      body{background:#fff;}
+      .container{box-shadow:none;}
+      .btn{display:none;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- PAGE 1: Landing -->
+    <div id="page-landing" class="page active">
+      <h1>AI Planning Framework</h1>
+      <p class="subtitle">A task-based guide for using AI to support inclusive instruction for students with extensive support needs.</p>
+      <p class="version">v1.2 | Last updated: October 2025</p>
+      <button class="btn" onclick="goToPage('page-tasks')">Start Planning</button>
+    </div>
+
+    <!-- PAGE 2: Task Selection -->
+    <div id="page-tasks" class="page">
+      <h2>What do you need planning support with?</h2>
+      <div class="task-grid">
+        <div class="task-card" onclick="selectTask('differentiation')">
+          <h3>📚 Differentiating Materials</h3>
+          <p>Adjust reading levels, incorporate interests, or create multimodal formats. Choose proactive planning or on-the-fly reactive adaptation.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('sea-instructions')">
+          <h3>📋 Writing Paraprofessional Instructions</h3>
+          <p>Create clear directions for paraprofessionals and support staff.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('revising-lesson')">
+          <h3>🔄 Revising a Lesson</h3>
+          <p>Fix a lesson that your students didn't engage with.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('iep-support')">
+          <h3>🎯 IEP Support</h3>
+          <p>Choose from drafting SMART goals, present levels, planning meetings, or brainstorming accommodations.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('family-communication')">
+          <h3>💬 Communicating with Families</h3>
+          <p>Draft emails, translate technical language, prepare phone scripts, or translate to different languages.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('adapt-gened')">
+          <h3>🧩 Adapting Gen Ed Materials</h3>
+          <p>Modify general education assignments or tasks for students with ESN.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('behavior-support')">
+          <h3>🛡️ Brainstorming Behavior Support Strategies</h3>
+          <p>Generate proactive and reactive strategies for challenging behaviors.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('progress-monitoring')">
+          <h3>📊 Progress Monitoring and Data Collection</h3>
+          <p>Design data collection systems and strategies to analyze student progress.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('collaboration')">
+          <h3>🤝 Collaborating with Colleagues</h3>
+          <p>Co-planning lessons, creating schedules, setting agendas, defining roles, or improving collaboration.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('creative-problem-solving')">
+          <h3>💡 Creative Problem-Solving</h3>
+          <p>Generate innovative solutions to instructional, logistical, or student challenges.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('evidence-based-practices')">
+          <h3>🔬 Embedding Evidence-Based Practices</h3>
+          <p>Identify and integrate research-based strategies into your instruction.</p>
+        </div>
+        <div class="task-card" onclick="selectTask('social-engagement')">
+          <h3>👥 Social Engagement Strategies</h3>
+          <p>Generate ideas on how to foster peer interactions and social skill development.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 3: Sub-Task Selection -->
+    <div id="page-subtasks" class="page">
+      <h2 id="subtask-title">Choose Your Specific Task</h2>
+      <div id="subtask-container" class="task-grid"></div>
+      <button class="btn back-btn" onclick="goToPage('page-tasks')">← Back</button>
+    </div>
+
+    <!-- PAGE 4: Planning Mode -->
+    <div id="page-mode" class="page">
+      <h2 id="mode-title">How are you planning?</h2>
+      <div class="mode-selection">
+        <div class="mode-btn" onclick="selectMode('proactive')">
+          <h3>Proactive Planning</h3>
+          <p>I'm planning ahead for upcoming lessons or the week</p>
+        </div>
+        <div class="mode-btn" onclick="selectMode('reactive')">
+          <h3>In-the-Moment</h3>
+          <p>I need to respond to something happening now or today</p>
+        </div>
+      </div>
+      <button class="btn back-btn" onclick="goBack()">← Back</button>
+    </div>
+
+    <!-- PAGE 5: Tools & Prompt -->
+    <div id="page-prompt" class="page">
+      <h2 id="task-title">Your Planning Tools & Prompt</h2>
+
+      <div class="tool-section">
+        <h3>Your Customizable Prompt Template</h3>
+        <p class="prompt-instruction">
+          This prompt is designed for general-purpose AI tools (e.g., ChatGPT, Gemini, Copilot), which are linked below the template. To customize the template for your context, click the button and fill in the information. <strong>Once customized, all you need to do is copy and paste the prompt into your chosen AI tool.</strong>
+        </p>
+        <button class="insert-context-btn" onclick="openContextModal()">📝 Customize Prompt to Fit Your Context</button>
+        <div class="prompt-box" id="prompt-display">
+          <button class="copy-btn" onclick="copyPrompt()">Copy Prompt</button>
+          <div id="prompt-text"></div>
+        </div>
+      </div>
+
+      <div class="collapsible" onclick="toggleCollapsible(this)">
+        <div class="collapsible-header">
+          <span>Prompt Engineering Tips</span>
+          <span>▼</span>
+        </div>
+        <div class="collapsible-content">
+          <p><strong>If your first output isn't quite right, try:</strong></p>
+          <ul style="margin-left:20px; margin-top:10px; line-height:1.8;">
+            <li>Adding more specific constraints (reading level, time available, materials)</li>
+            <li>Asking for 2–3 options instead of just one</li>
+            <li>Clarifying your goal or audience more explicitly</li>
+            <li>Iterating: “That’s close, but adjust [specific element]”</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="validation-section">
+        <h3>⚠️ Before You Use This Output</h3>
+        <p>After generating your output in the AI tool, validate it with these checks:</p>
+        <div id="validation-checks"></div>
+      </div>
+
+      <div class="tool-section">
+        <h3>Recommended AI Tools</h3>
+        <p style="color:#6B7280; margin-bottom:20px;">Paste your customized prompt into one of these tools, then iterate as needed.</p>
+        <div id="tools-container" class="tool-cards"></div>
+      </div>
+
+      <button class="btn back-btn" onclick="goToTasks()">← Choose Different Task</button>
+      <button class="btn" onclick="goToPage('page-complete')">Done Planning</button>
+    </div>
+
+    <!-- PAGE 6: Completion -->
+    <div id="page-complete" class="page">
+      <h2>✓ You're Ready to Implement!</h2>
+      <div class="summary-card" id="summary-display"></div>
+      <button class="btn" onclick="restart()">Plan Another Task</button>
+
+      <div class="collapsible" onclick="toggleCollapsible(this)" style="margin-top:30px;">
+        <div class="collapsible-header">
+          <span>Additional Resources</span>
+          <span>▼</span>
+        </div>
+        <div class="collapsible-content">
+          <p><strong>Prompt Engineering Frameworks:</strong></p>
+          <ul style="margin-left:20px; margin-top:10px; line-height:1.8;">
+            <li><strong>CLEAR</strong> (Lo et al., 2023): Concise, Logical, Explicit, Adaptive, Reflective</li>
+            <li><strong>CRAFTS</strong> (Kaczorowski et al., 2024): Call to action, Role, Audience, Format, Technicalities, Sociocultural lens</li>
+            <li><strong>IDEA</strong> (Park & Choo, 2024): Identify, Develop, Evaluate, Apply with accountability</li>
+          </ul>
+          <p style="margin-top:15px;"><strong>Note on Sustainability:</strong> Specific AI tools change—focus on the prompt structure and validation logic, which transfer across platforms.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context Modal -->
+  <div id="context-modal" class="modal">
+    <div class="modal-content">
+      <h3>Customize Your Prompt</h3>
+      <p style="color:#6B7280; margin-bottom:20px;">
+        Fill in all the fields below. Your responses will automatically populate the prompt template, making it ready to copy and paste.
+      </p>
+      <div id="context-form"></div>
+      <div class="modal-buttons">
+        <button class="btn back-btn" onclick="closeContextModal()">Cancel</button>
+        <button class="btn" onclick="insertContext()">Apply to Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================
+       TASKS DATA
+    ======================== */
+    const tasks = {
+      'differentiation': {
+        title: 'Differentiating Materials',
+        modes: ['proactive','reactive'],
+        tools: { proactive: [], reactive: [] },
+        prompts: {
+          proactive: `You are an instructional designer specializing in accessible curriculum for diverse learners.
+
+Adapt the following material to match a student reading at [GRADE_LEVEL] while preserving these core concepts: [CONCEPTS].
+
+This will be used by a [GRADE_LEVEL] student with [DESCRIPTOR].
+
+Provide the adapted version in the same structure as the original (same number of paragraphs/sections) so this student can participate in the same discussion as grade-level peers.
+
+Technical Details:
+- Use sentences under 15 words
+- Replace complex vocabulary with [VOCAB] alternatives (define necessary technical terms in parentheses)
+- Maintain approximately [WORD_COUNT] total length
+- Keep the same key information sequence
+
+This student is included in a general education [SUBJECT] class and will use this alongside peers working at grade level.
+
+Original material: [paste text/assignment here]
+
+---
+VALIDATION CHECKLIST (check after generating):
+☐ Does this preserve the core learning objectives?
+☐ Could this student engage in the same discussion as peers?
+☐ Is vocabulary appropriate for stated reading level?
+☐ Did I avoid including student names or identifiers in my prompt?`,
+          reactive: `You are an instructional designer who specializes in rapid differentiation.
+
+I'm teaching right now and need to quickly adapt this [text/activity] for a student who's struggling. Create a simplified version that covers the same main idea in [TIME] or less.
+
+A [GRADE_LEVEL] student who is [DESCRIPTOR].
+
+Provide a simplified version I can use immediately—same topic, more accessible language.
+
+Technical Details:
+- Maximum [MAX_SENTENCES] sentences
+- Use [GRADE_LEVEL] vocabulary
+- Focus on the single most important concept from the original
+
+I need this now—prioritize speed and clarity over perfection.
+
+Original material: [paste or briefly describe]
+
+---
+QUICK VALIDATION:
+☐ Can I implement this in the next 5 minutes?
+☐ Does this address the same core concept?
+☐ Is this at an appropriate level for this student?`
+        },
+        validation: [
+          'Privacy: Did I avoid including student names or identifiers?',
+          'Clarity: Is this understandable for the intended user (SEA/student/family)?',
+          'Alignment: Does this match my instructional goals?',
+          'Feasibility: Can I implement this with available resources?'
+        ]
+      },
+
+      'sea-instructions': {
+        title: 'Writing SEA Instructions',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are an instructional coach helping special education teachers communicate clearly with paraprofessionals.
+
+Convert my instructional plan into step-by-step directions that any paraprofessional could follow, regardless of their experience level.
+
+This will be used by SEAs/paraprofessionals who may not know this student well and need explicit, clear directions.
+
+Provide numbered steps with:
+- What to do (action)
+- What materials are needed
+- What student response to expect
+- How to respond if the student struggles
+
+Technical Details:
+My instructional plan: [PLAN]
+
+Student context (no names): [STUDENT]
+
+Make directions clear enough that a substitute or brand-new paraprofessional could implement them successfully.
+
+---
+VALIDATION CHECKLIST:
+☐ Could a new paraprofessional follow these without asking clarifying questions?
+☐ Are materials and prep steps clearly listed?
+☐ Are behavioral supports/accommodations explicit?
+☐ Is the learning goal stated clearly?
+☐ Did I avoid using student names in my prompt?`
+        },
+        validation: [
+          'Privacy: No student names or identifiers used',
+          'Clarity: Could a brand-new paraprofessional follow these steps?',
+          'Completeness: Are materials, supports, and goals all included?',
+          'Feasibility: Is this realistic given available time/staff?'
+        ]
+      },
+
+      'revising-lesson': {
+        title: 'Revising a Lesson',
+        modes: ['reactive'],
+        tools: { reactive: [] },
+        prompts: {
+          reactive: `You are an instructional coach helping me diagnose and fix a lesson that didn't work.
+
+Analyze what went wrong with this lesson and provide a revised version I can use [TIMEFRAME].
+
+[GRADE] students in [SUBJECT]. [Brief context: "mixed-ability class," "students with significant learning differences," etc.]
+
+Lesson content: [describe or paste lesson]
+What went wrong: [PROBLEM]
+
+Provide:
+1. Brief analysis of likely problem (2-3 sentences)
+2. Revised lesson that addresses the issue
+3. One tip for preventing this next time
+
+Technical Details:
+- I need to reteach this [TIMEFRAME]
+- Time available: [X minutes]
+- Materials available: [list what you have]
+
+---
+VALIDATION:
+☐ Does this revision address why the original failed?
+☐ Can I implement this with available time/materials?
+☐ Is vocabulary/complexity more appropriate?
+☐ Have I tested this explanation myself first?`
+        },
+        validation: [
+          'Root cause addressed: Does this fix why the original failed?',
+          'Feasibility: Can I implement this quickly?',
+          'Clarity: Is the revised lesson clearer than the original?',
+          'Self-test: Have I walked through this explanation myself?'
+        ]
+      },
+
+      'iep-support': {
+        title: 'IEP Support',
+        subtasks: [
+          { id:'smart-goals', title:'Drafting SMART IEP Goals', icon:'🎯' },
+          { id:'present-levels', title:'Drafting Present Levels', icon:'📝' },
+          { id:'meeting-planning', title:'Planning an IEP Meeting', icon:'📅' },
+          { id:'accommodations', title:'Brainstorming Accommodations', icon:'🔧' }
+        ]
+      },
+
+      'smart-goals': {
+        title: 'Drafting SMART IEP Goals',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a special education consultant helping me develop SMART IEP goals.
+
+Suggest 2-3 measurable, achievable IEP goals based on the following student profile.
+
+This brainstorming will inform an upcoming IEP meeting but will not be copied directly into the IEP.
+
+For each suggested goal, provide:
+- The specific skill area
+- A SMART goal statement (Specific, Measurable, Achievable, Relevant, Time-bound)
+- Why this goal is appropriate for this student
+
+Student Context
+Current skills: [SKILLS]
+Areas of need: [NEEDS]
+Grade level: [GRADE]
+
+---
+CRITICAL PRIVACY CHECK:
+☐ I did NOT include student names, ID numbers, or specific disabilities
+☐ I used general descriptors only
+☐ I could share this prompt publicly without violating privacy
+
+VALIDATION:
+☐ Are suggested goals measurable and appropriate?
+☐ Do these align with what I've observed?
+☐ Can I explain these clearly to families?`
+        },
+        validation: [
+          'CRITICAL PRIVACY: No names, IDs, or identifying details used',
+          'Measurability: Are goals observable and measurable?',
+          'Appropriateness: Do these match student present levels?',
+          'Family-friendly: Can I explain these clearly to parents?'
+        ]
+      },
+
+      'present-levels': {
+        title: 'Drafting Present Levels',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a special education consultant helping draft Present Levels of Academic Achievement and Functional Performance (PLAAFP).
+
+Create a comprehensive present levels statement that describes both strengths and needs while maintaining a strengths-based, asset-oriented tone.
+
+This will be included in an IEP document for parents, teachers, and service providers.
+
+Provide a narrative that includes:
+- Academic strengths and how the student learns best
+- Areas where the student needs support
+- How the disability affects involvement in general education
+- Connection to assessment data
+
+Student Context
+Strengths: [STRENGTHS]
+Challenges: [CHALLENGES]
+Recent data: [DATA]
+
+Use asset-based language that honors the student while being clear about needs.
+
+---
+CRITICAL PRIVACY CHECK:
+☐ No student names or identifying information included
+☐ Language is respectful and strengths-based
+☐ Data is presented without identifiers
+
+VALIDATION:
+☐ Does this paint a complete picture of the student?
+☐ Is the tone respectful and asset-oriented?
+☐ Will families understand this language?`
+        },
+        validation: [
+          'Privacy: No identifiable information',
+          'Tone: Strengths-based and respectful',
+          'Completeness: Addresses both strengths and needs',
+          'Accessibility: Understandable to all IEP team members'
+        ]
+      },
+
+      'meeting-planning': {
+        title: 'Planning an IEP Meeting',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are an IEP facilitator helping me plan a collaborative, productive IEP meeting.
+
+Create a meeting agenda and talking points that ensure all required topics are covered while honoring family partnership.
+
+This agenda will guide a [TYPE] IEP meeting with parents, teachers, and service providers.
+
+Provide:
+- Meeting agenda with time allocations
+- Key talking points for each section
+- Strategies to address family concerns
+- Questions to ask the family to ensure their input
+
+Meeting Context
+Meeting type: [TYPE]
+Topics to cover: [TOPICS]
+Family concerns: [CONCERNS]
+
+Prioritize collaborative language and family partnership throughout.
+
+---
+VALIDATION:
+☐ Does this agenda cover all required IEP components?
+☐ Is time allocated appropriately?
+☐ Are family concerns addressed?
+☐ Does this promote true collaboration vs. compliance?`
+        },
+        validation: [
+          'Completeness: All IEP components addressed',
+          'Family-centered: Honors parent partnership',
+          'Realistic: Time allocations make sense',
+          'Collaborative: Language promotes teamwork'
+        ]
+      },
+
+      'accommodations': {
+        title: 'Brainstorming Accommodations',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a special education specialist helping identify appropriate accommodations and modifications.
+
+Suggest 5-7 evidence-based accommodations that address the specific barrier this student is facing.
+
+These suggestions will inform IEP accommodations for use in [SETTING].
+
+For each accommodation, provide:
+- The specific accommodation
+- How it addresses the barrier
+- Whether it's an accommodation (access) or modification (content change)
+- Implementation considerations
+
+Challenge the student faces: [CHALLENGE]
+Setting/context: [SETTING]
+What we've already tried: [TRIED]
+
+Focus on removing barriers while maintaining high expectations.
+
+---
+VALIDATION:
+☐ Do these accommodations address the specific barrier?
+☐ Are they implementable in the given setting?
+☐ Do they maintain appropriate expectations?
+☐ Is it clear which are accommodations vs. modifications?`
+        },
+        validation: [
+          'Relevance: Directly addresses the identified barrier',
+          'Feasibility: Can be implemented in the setting',
+          'High expectations: Maintains rigor while removing barriers',
+          'Clarity: Accommodation vs. modification is clear'
+        ]
+      },
+
+      'family-communication': {
+        title: 'Communicating with Families',
+        subtasks: [
+          { id:'email-draft', title:'Drafting an Email', icon:'📧' },
+          { id:'family-friendly', title:'Making Language Family-Friendly', icon:'💬' },
+          { id:'translation', title:'Translating to Different Language', icon:'🌍' },
+          { id:'phone-script', title:'Preparing Phone Call Script', icon:'📞' }
+        ]
+      },
+
+      'email-draft': {
+        title: 'Drafting an Email',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a communication specialist helping teachers write effective family emails.
+
+Draft an email that communicates clearly while building positive relationships with families.
+
+A family member who is a partner in their child's education.
+
+Provide a complete email with:
+- Warm, professional greeting
+- Clear purpose statement
+- Main content organized in short paragraphs
+- Specific next steps or questions
+- Collaborative closing
+
+Purpose: [PURPOSE]
+Key points: [KEYPOINTS]
+Desired tone: [TONE]
+
+Use jargon-free language and maintain a partnership mindset.
+
+---
+VALIDATION:
+☐ Is the purpose clear immediately?
+☐ Is language jargon-free and accessible?
+☐ Does this build partnership vs. just inform?
+☐ Are next steps or questions clear?`
+        },
+        validation: [
+          'Clarity: Purpose is immediately clear',
+          'Accessibility: Jargon-free language',
+          'Partnership: Collaborative tone throughout',
+          'Action: Next steps are explicit'
+        ]
+      },
+
+      'family-friendly': {
+        title: 'Making Language Family-Friendly',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a special education advocate helping teachers communicate clearly with families.
+
+Rewrite the following educational/IEP content in family-friendly language that's accurate but jargon-free.
+
+A family member without a background in education who wants to understand their child's services and progress.
+
+Provide a rewritten version that:
+- Eliminates or defines acronyms
+- Uses conversational language
+- Maintains technical accuracy
+- Respects family partnership
+
+This will be used in [CONTEXT]
+
+Technical/jargon-heavy version: [TEXT]
+
+---
+VALIDATION:
+☐ Would someone without education training understand this?
+☐ Are acronyms eliminated or clearly defined?
+☐ Is the tone respectful and collaborative (not condescending)?
+☐ Does this accurately represent what I meant in technical terms?
+☐ Did I remove student names before pasting?`
+        },
+        validation: [
+          'Privacy: Student name removed before inputting',
+          'Accessibility: Non-educator would understand',
+          'Accuracy: Preserves technical meaning',
+          'Tone: Respectful and partnership-oriented'
+        ]
+      },
+
+      'translation': {
+        title: 'Translating to Different Language',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a bilingual education specialist helping translate educational documents.
+
+Translate the following text to [LANGUAGE] while preserving educational terminology and maintaining cultural sensitivity.
+
+A family who primarily speaks [LANGUAGE] and needs to understand their child's educational information.
+
+Provide:
+- The translated text
+- Notes on any educational terms that don't have direct translations
+- Cultural considerations for this communication
+
+Target language: [LANGUAGE]
+Document type: [TYPE]
+
+Text to translate: [TEXT]
+
+Note: If educational terms don't translate directly, provide the English term with a clear explanation in [LANGUAGE].
+
+---
+VALIDATION:
+☐ Is the translation culturally appropriate?
+☐ Are educational terms handled thoughtfully?
+☐ Would this be clear to the family?
+☐ Did I remove identifying information before translating?`
+        },
+        validation: [
+          'Privacy: Identifying info removed',
+          'Cultural sensitivity: Appropriate for audience',
+          'Terminology: Educational terms handled well',
+          'Clarity: Understandable to target audience'
+        ]
+      },
+
+      'phone-script': {
+        title: 'Preparing Phone Call Script',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a communication coach helping teachers prepare for family phone conversations.
+
+Create a conversation guide that helps me navigate this phone call effectively while building partnership.
+
+A family member I'll be calling about their child's education.
+
+Provide:
+- Opening script (warm, clear purpose)
+- Key talking points organized by topic
+- Responses to anticipated questions/concerns
+- Questions to ask the family
+- Closing script (next steps, appreciation)
+
+Call purpose: [PURPOSE]
+Topics to cover: [TOPICS]
+Anticipated questions/concerns: [CONCERNS]
+
+Use conversational language that builds trust and partnership.
+
+---
+VALIDATION:
+☐ Does the opening clearly state purpose?
+☐ Are talking points organized and clear?
+☐ Have I prepared for likely family questions?
+☐ Does this promote dialogue vs. one-way communication?`
+        },
+        validation: [
+          "Clear purpose: Family knows why you're calling",
+          "Organized: Talking points are logical",
+          "Prepared: Anticipated questions addressed",
+          "Collaborative: Promotes two-way conversation"
+        ]
+      },
+
+      'adapt-gened': {
+        title: 'Adapting Gen Ed Materials',
+        modes: ['proactive','reactive'],
+        tools: { proactive: [], reactive: [] },
+        prompts: {
+          proactive: `You are an inclusion specialist who adapts general education curriculum for students with significant support needs.
+
+Create an alternative activity that addresses the same learning objective as the general education assignment but matches this student's present levels.
+
+A student with [STUDENT] who is included in a [GRADE] [SUBJECT] class.
+
+Provide:
+- The adapted activity (step-by-step)
+- Materials needed
+- How this connects to the same standard/objective as peers
+- How the student can share their work with the class
+
+Topic/standard: [STANDARD]
+Grade level: [GRADE]
+
+[STUDENT CONTEXT - NO NAMES]
+
+---
+VALIDATION:
+☐ Does this address the same core standard/concept as gen ed peers?
+☐ Is this achievable within student's present levels?
+☐ Can the gen ed teacher implement this with minimal support?
+☐ Does this allow peer interaction/participation?
+☐ Did I use descriptors, not student names?`,
+          reactive: `You are an inclusion specialist creating an urgent accommodation.
+
+A student just entered gen ed class and the planned activity is inaccessible. I need a quick alternative RIGHT NOW.
+
+Student with [STUDENT] in a gen ed class.
+
+Give me one adapted activity I can implement in the next 5 minutes using materials I have on hand.
+
+What peers are doing: [ACTIVITY]
+What I have available: [MATERIALS]
+Student profile: [STUDENT]
+
+Make it simple and fast.
+
+---
+QUICK CHECK:
+☐ Can I start this in under 5 minutes?
+☐ Same learning objective as peers?
+☐ Uses materials I have?`
+        },
+        validation: [
+          'Privacy: Used descriptors, not student names',
+          'Standards alignment: Same core concept as gen ed peers?',
+          'Appropriateness: Matches student present levels?',
+          'Inclusion: Allows participation with peers?'
+        ]
+      },
+
+      'behavior-support': {
+        title: 'Brainstorming Behavior Support Strategies',
+        modes: ['proactive','reactive'],
+        tools: { proactive: [], reactive: [] },
+        prompts: {
+          proactive: `You are a behavior specialist helping develop function-based behavior support strategies.
+
+Generate 5-7 proactive and reactive strategies that address the function of this behavior while teaching replacement skills.
+
+This will inform a behavior support plan for a student (no names) displaying [BEHAVIOR].
+
+For each strategy, provide:
+- The specific strategy
+- Whether it's proactive (prevents) or reactive (responds)
+- How it addresses the behavior's function
+- Implementation steps
+
+Student Behavior - Context
+Target behavior: [BEHAVIOR]
+Suspected function: [FUNCTION]
+When/where it occurs: [CONTEXT]
+What we've tried: [TRIED]
+
+Focus on teaching replacement behaviors, not just reducing problem behavior.
+
+---
+VALIDATION:
+☐ Do these strategies address the behavior's function?
+☐ Do they teach replacement skills?
+☐ Are they feasible to implement consistently?
+☐ Are both proactive and reactive strategies included?`,
+          reactive: `You are a crisis intervention specialist providing immediate behavioral support.
+
+I need quick, safe strategies to address a behavior happening RIGHT NOW.
+
+Current behavior: [BEHAVIOR]
+Immediate need: [IMMEDIATE]
+
+Provide 3-4 immediate strategies prioritizing:
+1. Safety first
+2. De-escalation
+3. Preserving dignity
+4. Quick implementation
+
+Make these actionable in the next 2 minutes.
+
+---
+QUICK CHECK:
+☐ Is safety prioritized?
+☐ Can I do this immediately?
+☐ Does this preserve student dignity?`
+        },
+        validation: [
+          'Function-based: Addresses why behavior occurs',
+          'Replacement skills: Teaches alternatives',
+          'Feasibility: Can be implemented consistently',
+          'Comprehensive: Both proactive and reactive strategies'
+        ]
+      },
+
+      'progress-monitoring': {
+        title: 'Progress Monitoring and Data Collection',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are an assessment specialist helping design efficient, meaningful data collection systems.
+
+Create a practical progress monitoring system that tracks without overwhelming teachers or interrupting instruction.
+
+This system will be used by [teacher/paraprofessional/both] to monitor student progress on a specific skill.
+
+Provide:
+- What data to collect (specific, measurable)
+- How to collect it (method, when during the day)
+- A simple data recording sheet/format
+- How often to review and analyze data
+- What progress looks like (decision rules)
+
+Context
+Goal/skill being monitored: [GOAL]
+Frequency possible: [FREQUENCY]
+Available resources: [RESOURCES]
+
+Prioritize efficiency—this needs to be sustainable long-term.
+
+---
+VALIDATION:
+☐ Is the data collection method specific and measurable?
+☐ Can this be done consistently given available time/resources?
+☐ Will this data actually inform instruction?
+☐ Are decision rules clear (when to adjust instruction)?`
+        },
+        validation: [
+          'Measurability: Data is specific and observable',
+          'Feasibility: Sustainable given resources',
+          'Utility: Data will inform instructional decisions',
+          'Clarity: Decision rules are explicit'
+        ]
+      },
+
+      'collaboration': {
+        title: 'Collaborating with Colleagues',
+        subtasks: [
+          { id:'co-planning', title:'Co-Planning a Lesson or Unit', icon:'📚' },
+          { id:'shared-schedule', title:'Creating a Shared Schedule', icon:'📅' },
+          { id:'agenda-setting', title:'Setting an Agenda for Planning Time', icon:'📝' },
+          { id:'roles-responsibilities', title:'Defining Roles & Responsibilities', icon:'👥' },
+          { id:'improve-collaboration', title:'Strategies to Improve Collaboration', icon:'🔧' }
+        ]
+      },
+
+      'co-planning': {
+        title: 'Co-Planning a Lesson or Unit',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a collaboration coach helping educators co-plan inclusive instruction.
+
+Create a co-planning template that helps [ROLES] design a [TOPIC] lesson/unit for [GRADE] that meets diverse learner needs.
+
+This template will guide collaborative planning between multiple educators.
+
+Provide:
+- Key questions to discuss together
+- How to divide planning responsibilities
+- Where each teacher's expertise is most valuable
+- Differentiation considerations
+- How to assess all learners
+
+Topic: [TOPIC]
+Grade: [GRADE]
+Planning team: [ROLES]
+Student needs to address: [NEEDS]
+
+Emphasize leveraging each person's expertise while building shared ownership.
+
+---
+VALIDATION:
+☐ Does this leverage each team member's expertise?
+☐ Are responsibilities clearly divided?
+☐ Does this address the range of learners?
+☐ Is shared ownership promoted?`
+        },
+        validation: [
+          'Expertise leveraged: Each role contributes meaningfully',
+          'Clear responsibilities: Who does what',
+          'Inclusive design: Addresses diverse needs',
+          'Shared ownership: True collaboration vs. delegation'
+        ]
+      },
+
+      'shared-schedule': {
+        title: 'Creating a Shared Schedule',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a scheduling specialist helping educators create efficient shared schedules.
+
+Design a [TYPE] schedule that maximizes instructional time while honoring all constraints.
+
+This schedule will be used by multiple staff members who need to coordinate services.
+
+Provide:
+- A sample weekly schedule grid
+- How to handle conflicts or overlaps
+- Communication strategies for schedule changes
+- Tips for maintaining schedule fidelity
+
+Schedule type: [TYPE]
+Constraints: [CONSTRAINTS]
+Scheduling goals: [GOALS]
+
+Prioritize both efficiency and sustainability—this needs to be work long-term.
+
+---
+VALIDATION:
+☐ Are all constraints honored?
+☐ Is instructional time maximized?
+☐ Is this realistic to maintain?
+☐ Are communication protocols clear?`
+        },
+        validation: [
+          'Constraints honored: Works within limitations',
+          'Efficiency: Maximizes instructional time',
+          'Sustainability: Maintainable long-term',
+          'Communication: Clear protocols for changes'
+        ]
+      },
+
+      'agenda-setting': {
+        title: 'Setting an Agenda for Planning Time',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a meeting facilitation expert helping educators make the most of limited planning time.
+
+Create an agenda for a [TIME] [MEETING] that ensures productive use of time and clear outcomes.
+
+This agenda will guide a planning meeting between colleagues.
+
+Provide:
+- Agenda items with time allocations
+- Desired outcome for each item
+- Who should lead each section
+- Preparation needed before meeting
+- How to document decisions
+
+Meeting purpose: [MEETING]
+Time available: [TIME]
+Topics to cover: [TOPICS]
+
+Prioritize outcomes over discussion—every item should have a clear purpose.
+
+---
+VALIDATION:
+☐ Are time allocations realistic?
+☐ Does each item have a clear outcome?
+☐ Is preparation specified?
+☐ Will this meeting produce actionable next steps?`
+        },
+        validation: [
+          'Realistic timing: Allocations make sense',
+          'Outcome-focused: Each item has clear purpose',
+          'Preparation specified: Team knows how to prep',
+          'Actionable: Produces next steps, not just discussion'
+        ]
+      },
+
+      'roles-responsibilities': {
+        title: 'Defining Roles & Responsibilities',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a collaboration consultant helping teams clarify roles and responsibilities.
+
+Define clear, specific roles for [TEAM] working in a [SETTING] so everyone knows who leads what and how to support each other.
+
+This role definition will guide day-to-day collaboration between team members.
+
+Provide:
+- Specific responsibilities for each role
+- Who leads instruction vs. supports
+- How paraprofessionals fit in
+- Who handles follow-up tasks (data, communication, materials)
+- How to handle ambiguous situations
+
+Setting: [SETTING]
+Team members: [TEAM]
+Current confusion: [CONFUSION]
+
+Emphasize complementary roles—not hierarchy—where each person's expertise matters.
+
+---
+VALIDATION:
+☐ Are responsibilities specific (not vague)?
+☐ Is it clear who leads vs. supports?
+☐ Are para roles clearly defined?
+☐ Does this honor each person's expertise?`
+        },
+        validation: [
+          'Specificity: Responsibilities are concrete',
+          'Leadership clarity: Who leads what',
+          'Para inclusion: Support staff roles clear',
+          'Expertise honored: Complementary, not hierarchical'
+        ]
+      },
+
+      'improve-collaboration': {
+        title: 'Strategies to Improve Collaboration',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a team dynamics specialist helping educators overcome collaboration barriers.
+
+Generate 5-7 concrete strategies to address [BARRIER] in the context of [CONTEXT].
+
+These strategies will help improve collaboration between educators who share students.
+
+For each strategy, provide:
+- The specific strategy
+- Why this addresses the barrier
+- How to implement it
+- Potential challenges and how to address them
+
+Collaboration barrier: [BARRIER]
+Team context: [CONTEXT]
+What we've tried: [TRIED]
+
+Focus on practical, implementable changes—not idealistic solutions that require system overhaul.
+
+---
+VALIDATION:
+☐ Do these strategies directly address the stated barrier?
+☐ Are they implementable without admin approval?
+☐ Are potential challenges acknowledged?
+☐ Is this realistic given typical time/resource constraints?`
+        },
+        validation: [
+          'Relevance: Addresses the specific barrier',
+          'Feasibility: Can be done without system changes',
+          'Practical: Acknowledges real constraints',
+          'Realistic: Implementable by the team'
+        ]
+      },
+
+      'creative-problem-solving': {
+        title: 'Creative Problem-Solving',
+        modes: ['proactive','reactive'],
+        tools: { proactive: [], reactive: [] },
+        prompts: {
+          proactive: `You are a creative problem-solving consultant helping educators think outside traditional solutions.
+
+Generate 5-7 unconventional but practical approaches to [PROBLEM] that work within [CONSTRAINTS].
+
+These ideas will help a teacher who's exhausted conventional approaches.
+
+For each idea, provide:
+- The creative solution
+- Why this might work when traditional approaches haven't
+- How to implement it
+- Potential risks and how to mitigate them
+
+Problem: [PROBLEM]
+Constraints: [CONSTRAINTS]
+What hasn't worked: [TRIED]
+
+Think creatively but stay grounded—these need to be implementable in a real classroom.
+
+---
+VALIDATION:
+☐ Are these genuinely different from conventional approaches?
+☐ Do they work within stated constraints?
+☐ Are they implementable (not just theoretical)?
+☐ Are risks acknowledged and addressed?`,
+          reactive: `You are a quick-thinking problem solver helping with an immediate challenge.
+
+I need 3-4 creative solutions to [PROBLEM] using only [RESOURCES] that I can try RIGHT NOW.
+
+Give me:
+- The immediate solution
+- How to implement it in next 5-10 minutes
+- What makes this work
+
+Keep it simple, fast, and creative.
+
+---
+QUICK CHECK:
+☐ Can I do this immediately?
+☐ Uses only available resources?
+☐ Is this actually likely to work?`
+        },
+        validation: [
+          'Creativity: Genuinely different from conventional approaches',
+          'Feasibility: Works within real constraints',
+          'Practicality: Implementable, not just theoretical',
+          'Risk-aware: Acknowledges and mitigates potential issues'
+        ]
+      },
+
+      'evidence-based-practices': {
+        title: 'Embedding Evidence-Based Practices',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a special education researcher helping teachers implement evidence-based practices.
+
+Identify 3-5 evidence-based practices that support for [POPULATION] in [CONTEXT], and explain how to implement them.
+
+This guidance will help a teacher integrate research-backed strategies into instruction.
+
+For each practice, provide:
+- The specific evidence-based practice (name it)
+- Research support (what we know about its effectiveness)
+- How to implement it step-by-step
+- How to know if it's working (progress indicators)
+
+Instructional goal: [GOAL]
+Student population: [POPULATION]
+Context: [CONTEXT]
+
+Focus on high-leverage practices with strong research support for this population.
+
+---
+VALIDATION:
+☐ Are these truly evidence-based (not just good ideas)?
+☐ Are implementation steps clear and specific?
+☐ Are these appropriate for the stated population?
+☐ Can effectiveness be measured?`
+        },
+        validation: [
+          'Evidence-based: Research support exists',
+          'Implementation clarity: Steps are specific',
+          'Population fit: Appropriate for stated students',
+          'Measurability: Can track effectiveness'
+        ]
+      },
+
+      'social-engagement': {
+        title: 'Social Engagement Strategies',
+        modes: ['proactive'],
+        tools: { proactive: [] },
+        prompts: {
+          proactive: `You are a social skills specialist helping design opportunities for peer interaction and social learning.
+
+Create 5-7 strategies to support for a student with [STUDENT] in [SETTING].
+
+These strategies will help facilitate meaningful peer interactions and social skill development.
+
+For each strategy, provide:
+- The specific strategy or activity
+- How it promotes peer interaction
+- What social skills it teaches/practices
+- How to support the student during implementation
+- How peers can be involved authentically
+
+Social goal: [GOAL]
+Student profile: [STUDENT]
+Setting: [SETTING]
+
+Prioritize authentic, meaningful interactions—not contrived social skills lessons.
+
+---
+VALIDATION:
+☐ Do these promote genuine peer interaction (not adult-led drills)?
+☐ Are peers involved authentically (not as helpers/tutors)?
+☐ Are social skills embedded in meaningful activities?
+☐ Is support balanced (not hovering or absent)?`
+        },
+        validation: [
+          'Authenticity: Genuine interactions, not drills',
+          'Peer reciprocity: True interaction, not helping',
+          'Meaningful context: Skills embedded in real activities',
+          'Balanced support: Sufficient but not intrusive'
+        ]
+      }
+    };
+
+    /* ========================
+       DEFAULT LLM Tools (bottom only; deduped)
+    ======================== */
+    const DEFAULT_LLM_TOOLS = [
+      {
+        name: 'ChatGPT',
+        cost: 'Free',
+        desc: 'A versatile AI assistant for drafting text, brainstorming, adapting lesson materials, and generating explanations at different complexity levels. To use: create a free account and paste your customized prompt into the chat.',
+        link: 'https://chat.openai.com'
+      },
+      {
+        name: 'Google Gemini',
+        cost: 'Free',
+        desc: "A multimodal AI that handles text, images, and documents and integrates smoothly with Google Workspace. To use: sign in with your Google account and paste your customized prompt.",
+        link: 'https://gemini.google.com'
+      },
+      {
+        name: 'Microsoft Copilot',
+        cost: 'Free',
+        desc: 'A multimodal assistant that works well with Microsoft 365 apps like Word, PowerPoint, and OneNote. To use: sign in and paste your customized prompt in a new chat.',
+        link: 'https://copilot.microsoft.com'
+      }
+    ];
+
+    /* ========================
+       STATE
+    ======================== */
+    let currentTask = null;
+    let currentSubtask = null;
+    let currentMode = null;
+
+    /* ========================
+       NAV
+    ======================== */
+    function goToPage(id){
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function selectTask(taskId){
+      currentTask = taskId;
+      const task = tasks[taskId];
+      if (task.subtasks){
+        showSubtasks(taskId);
+      } else if (task.modes && task.modes.length===1){
+        currentMode = task.modes[0];
+        showPromptPage();
+      } else {
+        document.getElementById('mode-title').textContent = `${task.title}: How are you planning?`;
+        goToPage('page-mode');
+      }
+    }
+
+    function showSubtasks(taskId){
+      const task = tasks[taskId];
+      document.getElementById('subtask-title').textContent = task.title;
+      const container = document.getElementById('subtask-container');
+      container.innerHTML = '';
+      task.subtasks.forEach(st=>{
+        container.innerHTML += `
+          <div class="task-card" onclick="selectSubtask('${st.id}')">
+            <h3>${st.icon} ${st.title}</h3>
+          </div>`;
+      });
+      goToPage('page-subtasks');
+    }
+
+    function selectSubtask(subtaskId){
+      currentSubtask = subtaskId;
+      const task = tasks[subtaskId];
+      if (task.modes.length===1){
+        currentMode = task.modes[0];
+        showPromptPage();
+      } else {
+        document.getElementById('mode-title').textContent = `${task.title}: How are you planning?`;
+        goToPage('page-mode');
+      }
+    }
+
+    function selectMode(mode){ currentMode = mode; showPromptPage(); }
+
+    /* ========================
+       RENDER PROMPT + TOOLS
+    ======================== */
+    function showPromptPage(){
+      const key = currentSubtask || currentTask;
+      const task = tasks[key];
+
+      document.getElementById('task-title').textContent = task.title;
+
+      // Prompt (plain text)
+      const prompt = task.prompts[currentMode] || '';
+      document.getElementById('prompt-text').textContent = prompt;
+
+      // Validation
+      const checks = task.validation || [];
+      const val = document.getElementById('validation-checks');
+      val.innerHTML = checks.map((c,i)=>`
+        <div class="validation-item">
+          <input type="checkbox" id="check-${i}">
+          <label for="check-${i}">${c}</label>
+        </div>`).join('');
+
+      // Bottom tools = LLMs only
+      renderLLMTools();
+
+      // Extra relevant tools (no prompting) at the very bottom
+      goToPage('page-prompt');
+    }
+
+    function renderLLMTools(){
+      const container = document.getElementById('tools-container');
+      container.innerHTML = '';
+      const tools = dedupeByName([...DEFAULT_LLM_TOOLS]);
+      tools.forEach(tool=>{
+        container.innerHTML += `
+          <div class="tool-card-small">
+            <h4>${tool.name}</h4>
+            <span class="tool-cost-badge">${tool.cost || 'Free/Varies'}</span>
+            <p class="tool-desc">${tool.desc || ''}</p>
+            <a class="tool-link" href="${tool.link}" target="_blank" rel="noopener">Open Tool →</a>
+          </div>`;
+      });
+
+     container.innerHTML += `
+  <p class="tool-note">
+    <strong>Note:</strong> The three tools listed here are general-purpose AI chat tools, also known as Large Language Models (LLMs). 
+    This is not an exhaustive list and other free options include 
+    <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, 
+    <a href="https://www.perplexity.ai" target="_blank" rel="noopener">Perplexity</a>, 
+    and <a href="https://chat.deepseek.com" target="_blank" rel="noopener">DeepSeek</a>.
+  </p>
+  <p class="tool-note" style="margin-top:12px;">
+    <strong>Additional Educational AI Tools:</strong> There are also popular AI platforms designed specifically for teachers that are not LLMs and don’t rely on prompts. 
+    If you are interested in trying them out, examples include 
+    <a href="https://diffit.me" target="_blank" rel="noopener">Diffit</a> (adapt texts by reading level), 
+    <a href="https://briskteaching.com" target="_blank" rel="noopener">Brisk Teaching</a> (Chrome add-on that scaffolds Docs/Slides), 
+    <a href="https://www.magicschool.ai" target="_blank" rel="noopener">MagicSchool AI</a> (a suite of teacher planning/adaptation tools), 
+    <a href="https://curipod.com" target="_blank" rel="noopener">Curipod</a> (auto-build interactive lessons), 
+    and <a href="https://notebooklm.google" target="_blank" rel="noopener">Notebook LM</a> (summaries, Q&amp;A, and podcast-style explanations from your own documents).
+  </p>
+`;
+    }
+
+    function dedupeByName(arr){
+      const seen = new Set(); const out = [];
+      for (const t of arr){
+        const k = (t.name||'').trim().toLowerCase();
+        if (k && !seen.has(k)){ seen.add(k); out.push(t); }
+      }
+      return out;
+    }
+
+    /* ========================
+       CUSTOMIZE PROMPT (tokens → form)
+    ======================== */
+    const TEXTAREA_TOKENS = new Set([
+      'DESCRIPTOR','STUDENT','STUDENTS','CONCEPTS','TRIED','RESOURCES','TEXT','DATA','NEEDS',
+      'STRENGTHS','CHALLENGES','TOPICS','CONTEXT','ACTIVITY','MATERIALS','PLAN','KEYPOINTS',
+      'BEHAVIOR','BARRIER','CONFUSION','STANDARD'
+    ]);
+
+    function labelFor(token){
+      const map = {
+        GRADE:'Grade Level', GRADE_LEVEL:'Grade Level',
+        SUBJECT:'Subject Area',
+        DESCRIPTOR:'Student(s) Descriptor', STUDENT:'Student Profile', STUDENTS:'Student Profile',
+        CONCEPTS:'Core Concepts to Preserve',
+        VOCAB:'Vocabulary Level',
+        WORD_COUNT:'Approximate Word Count',
+        TIME:'Time Available',
+        MAX_SENTENCES:'Maximum Sentences',
+        STANDARD:'Learning Standard / Topic',
+        ACTIVITY:'What Peers Are Doing',
+        MATERIALS:'Materials Available',
+        BEHAVIOR:'Target Behavior',
+        FUNCTION:'Suspected Function',
+        CONTEXT:'Context (When/Where It Occurs)',
+        TRIED:"What You've Already Tried",
+        GOAL:'IEP Goal or Skill',
+        FREQUENCY:'Data Collection Frequency',
+        RESOURCES:'Available Resources',
+        PLAN:'Your Instructional Plan',
+        PURPOSE:'Purpose',
+        KEYPOINTS:'Key Points to Include',
+        TONE:'Desired Tone',
+        STRENGTHS:'Student Strengths',
+        CHALLENGES:'Areas of Challenge',
+        DATA:'Recent Assessment Data',
+        TYPE:'Type',
+        TOPICS:'Topics to Cover',
+        CONCERNS:'Family Concerns',
+        MEETING:'Meeting Type / Purpose',
+        TIMEFRAME:'When You Need This',
+        LANGUAGE:'Target Language',
+        TEXT:'Text',
+        TOPIC:'Lesson / Unit Topic',
+        ROLES:"Who's Planning Together",
+        NEEDS:'Student Needs to Consider',
+        CONSTRAINTS:'Constraints',
+        TEAM:'Team Members',
+        CONFUSION:'Where Confusion Exists',
+        BARRIER:'Collaboration Barrier',
+        RESOURCES2:'What You Have Available'
+      };
+      return map[token] || token.replace(/_/g,' ').replace(/\b\w/g,m=>m.toUpperCase());
+    }
+
+    function detectTokens(str){
+      const re = /\[([A-Z_]+)\]/g;
+      const set = new Set();
+      let m;
+      while((m = re.exec(str))){ set.add(m[1]); }
+      return Array.from(set);
+    }
+
+    function buildContextForm(tokens){
+      const container = document.getElementById('context-form');
+      container.innerHTML = '';
+      if (!tokens.length){
+        container.innerHTML = `<p style="color:#6B7280">This prompt has no placeholders to customize.</p>`;
+        return;
+      }
+      tokens.forEach(tok=>{
+        const id = `ctx-${tok}`;
+        const label = labelFor(tok);
+        const isTextarea = TEXTAREA_TOKENS.has(tok);
+        const input = isTextarea
+          ? `<textarea id="${id}" placeholder="Enter ${label}"></textarea>`
+          : `<input id="${id}" type="text" placeholder="Enter ${label}" />`;
+        container.insertAdjacentHTML('beforeend', `
+          <div class="form-group">
+            <label for="${id}">${label}</label>
+            ${input}
+          </div>
+        `);
+      });
+    }
+
+    function getActiveTaskObj(){
+      const key = currentSubtask || currentTask;
+      return tasks[key];
+    }
+
+    function getActivePrompt(){
+      const t = getActiveTaskObj();
+      return (t && t.prompts && t.prompts[currentMode]) ? t.prompts[currentMode] : '';
+    }
+
+    function openContextModal(){
+      const prompt = getActivePrompt();
+      const tokens = detectTokens(prompt);
+      buildContextForm(tokens);
+      document.getElementById('context-modal').classList.add('active');
+    }
+
+    function closeContextModal(){
+      document.getElementById('context-modal').classList.remove('active');
+    }
+
+    function insertContext(){
+      let prompt = getActivePrompt();
+      const tokens = detectTokens(prompt);
+
+      tokens.forEach(tok=>{
+        const el = document.getElementById(`ctx-${tok}`);
+        const val = (el && el.value.trim()) ? el.value.trim() : `[${tok}]`;
+        const re = new RegExp(`\\[${tok}\\]`,'g');
+        prompt = prompt.replace(re, val);
+      });
+
+      document.getElementById('prompt-text').textContent = prompt;
+
+      const summary = document.getElementById('summary-display');
+      if (summary){
+        const used = tokens
+          .map(tok=>{
+            const el = document.getElementById(`ctx-${tok}`);
+            const val = el && el.value.trim() ? el.value.trim() : null;
+            return val ? `<div class="summary-item"><strong>${labelFor(tok)}:</strong> ${escapeHtml(val).slice(0,300)}</div>` : '';
+          })
+          .filter(Boolean)
+          .join('');
+        if (used){
+          summary.innerHTML = `<h3>Customization Summary</h3>${used}`;
+        }
+      }
+
+      closeContextModal();
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#039;');
+    }
+
+    /* ========================
+       UTILITIES / UI EVENTS
+    ======================== */
+    function copyPrompt(){
+      const text = document.getElementById('prompt-text').textContent || '';
+      navigator.clipboard.writeText(text).then(()=>{
+        const btn = document.querySelector('.copy-btn');
+        if (!btn) return;
+        const old = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(()=>{ btn.textContent = old; }, 1800);
+      });
+    }
+
+    function toggleCollapsible(el){ el.classList.toggle('active'); }
+
+    function goBack(){
+      if (currentSubtask){ goToPage('page-subtasks'); }
+      else { goToPage('page-tasks'); }
+    }
+
+    function goToTasks(){
+      currentTask = null;
+      currentSubtask = null;
+      currentMode = null;
+      goToPage('page-tasks');
+    }
+
+    function restart(){
+      currentTask = null;
+      currentSubtask = null;
+      currentMode = null;
+      goToPage('page-landing');
+    }
+
+    // Close modal when clicking backdrop or pressing ESC
+    document.getElementById('context-modal').addEventListener('click', (e)=>{
+      if (e.target.id === 'context-modal') closeContextModal();
+    });
+    document.addEventListener('keydown', (e)=>{
+      if (e.key === 'Escape'){ closeContextModal(); }
+    });
+  </script>
+</body>
+</html>
+
